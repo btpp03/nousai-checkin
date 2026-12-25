@@ -1,0 +1,28 @@
+name: nousai-checkin
+
+on:
+  repository_dispatch:
+    types: [checkin]
+  workflow_dispatch:
+  schedule:
+    # 备用腿（GA 原生 schedule 常丢 tick，主腿是 cron-job.org 外部派发）
+    - cron: '17 */6 * * *'
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 安装依赖
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+          python -m pip install -q -r requirements.txt
+      - name: 执行签到
+        env:
+          DISCORD_TOKEN: ${{ github.event.client_payload.DISCORD_TOKEN || secrets.DISCORD_TOKEN }}
+          DISCORD_PROXY: ${{ github.event.client_payload.DISCORD_PROXY || secrets.DISCORD_PROXY }}
+        run: python3 checkin.py
